@@ -1,0 +1,1078 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gamified To-Do Tracker</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Use Inter font -->
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+        }
+        /* Custom styles for better interactivity/aesthetics */
+        .card-shadow {
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            transition: transform 0.2s ease-in-out, box-shadow 0.2s ease-in-out;
+        }
+        .card-shadow:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.15), 0 10px 10px -5px rgba(0, 0, 0, 0.05);
+        }
+        /* Style for active tab button */
+        .tab-active {
+            border-bottom: 4px solid #3b82f6; /* blue-500 */
+            color: #3b82f6;
+            font-weight: 700;
+        }
+    </style>
+</head>
+<body class="p-2 sm:p-4 md:p-8 min-h-screen">
+
+    <div id="loading-indicator" class="fixed inset-0 bg-gray-100/75 flex items-center justify-center z-50">
+        <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500"></div>
+        <p class="ml-3 text-lg text-gray-700">Loading App...</p>
+    </div>
+
+    <div class="max-w-5xl mx-auto space-y-6 md:space-y-8" id="app-container" style="display: none;">
+        
+        <!-- Header & Top Navigation -->
+        <header class="bg-white card-shadow rounded-2xl p-4 sm:p-6 border-b-4 border-blue-500">
+            <h1 class="text-2xl sm:text-3xl font-extrabold text-gray-800 mb-4 flex items-center">
+                <span class="mr-3 text-blue-500">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 sm:h-8 sm:w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01" /></svg>
+                </span>
+                Level Up To-Do
+            </h1>
+            
+            <!-- Tab Navigation Bar -->
+            <nav class="flex space-x-6 border-b border-gray-200 mt-4">
+                <button id="tab-quests" onclick="switchView('quests')" class="py-2 px-1 text-gray-600 hover:text-blue-500 transition duration-150 tab-active">
+                    Quests
+                </button>
+                <button id="tab-profile" onclick="switchView('profile')" class="py-2 px-1 text-gray-600 hover:text-blue-500 transition duration-150">
+                    Profile
+                </button>
+            </nav>
+            
+            <!-- Removed redundant profile card from header -->
+        </header>
+
+        <!-- QUESTS VIEW -->
+        <div id="quests-view">
+            
+            <!-- NEW Productivity Overview Section -->
+            <section id="productivity-overview" class="bg-white card-shadow rounded-2xl p-4 sm:p-6 mb-6">
+                <!-- Content rendered by renderProductivity() -->
+            </section>
+            
+             <!-- Main Content Grid (Task Input and List) -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 md:gap-8">
+                
+                <!-- New Task Form (1 column on desktop) -->
+                <section class="lg:col-span-1 bg-white card-shadow rounded-2xl p-4 sm:p-6 h-fit">
+                    <h2 class="text-xl sm:text-2xl font-bold text-gray-800 mb-4">Add New Quest</h2>
+                    <div class="space-y-4">
+                        <input type="text" id="task-text" placeholder="What is the task/quest?" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500 transition duration-150" required>
+                        
+                        <select id="task-type" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500 transition duration-150">
+                            <!-- Options populated by JS -->
+                        </select>
+
+                        <!-- Difficulty Selector -->
+                        <select id="task-difficulty" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500 transition duration-150">
+                            <!-- Options populated by JS -->
+                        </select>
+
+                        <button onclick="addTask()" class="w-full bg-blue-500 text-white font-bold py-3 rounded-lg hover:bg-blue-600 transition duration-200 shadow-lg transform hover:scale-[1.01]">
+                            Add Task
+                        </button>
+                    </div>
+                </section>
+
+                <!-- To-Do List (2 columns on desktop) -->
+                <section class="lg:col-span-2 bg-white card-shadow rounded-2xl p-4 sm:p-6">
+                    <h2 class="text-xl sm:text-2xl font-bold text-gray-800 mb-4">Current To-Do Quests</h2>
+
+                    <!-- Task Filter Bar -->
+                    <div id="filter-buttons" class="flex flex-wrap gap-2 mb-4 p-2 bg-gray-50 rounded-lg border border-gray-100">
+                        <button onclick="filterTasks(null)" class="filter-btn px-3 py-1 text-sm rounded-full font-semibold bg-blue-500 text-white shadow-sm transition">All Types</button>
+                        <!-- Filter buttons populated by JS -->
+                    </div>
+
+                    <div id="tasks-list" class="space-y-4">
+                        <!-- Tasks will be rendered here -->
+                        <p id="no-tasks-message" class="text-gray-500 italic text-center py-8">You have no active quests! Time to add one.</p>
+                    </div>
+                </section>
+
+            </div>
+            
+            <!-- Achievements Section (MOVED TO QUESTS VIEW) -->
+            <section class="bg-white card-shadow rounded-2xl p-4 sm:p-6 mt-6">
+                <h2 class="text-xl sm:text-2xl font-bold text-gray-800 mb-4">Player Achievements</h2>
+                <div id="achievements-list" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
+                    <!-- Achievements populated by JS -->
+                </div>
+            </section>
+            
+        </div>
+
+        <!-- PROFILE VIEW -->
+        <div id="profile-view" class="hidden">
+            <div class="bg-white card-shadow rounded-2xl p-4 sm:p-6">
+                <h2 class="text-2xl font-bold text-gray-800 mb-6">Player Dashboard</h2>
+                
+                <!-- Main Profile Summary (Level, XP, Streak, Photo, Edit Button) -->
+                <div id="profile-card-summary" class="flex flex-col lg:flex-row items-stretch lg:items-center justify-between space-y-4 lg:space-y-0 lg:space-x-6 border-b pb-4 mb-4">
+                    <!-- Populated by JS -->
+                </div>
+
+                <!-- Detailed Profile Information -->
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+                    <div class="bg-gray-50 p-3 rounded-lg border">
+                        <p class="text-sm font-semibold text-gray-500">Age</p>
+                        <p id="display-age" class="text-lg font-bold text-gray-800">-</p>
+                    </div>
+                     <div class="bg-gray-50 p-3 rounded-lg border">
+                        <p class="text-sm font-semibold text-gray-500">Gender</p>
+                        <p id="display-gender" class="text-lg font-bold text-gray-800">-</p>
+                    </div>
+                    <div class="bg-gray-50 p-3 rounded-lg border col-span-1 md:col-span-2">
+                        <p class="text-sm font-semibold text-gray-500">Occupation</p>
+                        <p id="display-occupation" class="text-lg font-bold text-gray-800">-</p>
+                    </div>
+                </div>
+                
+                <!-- Achievements section removed from here -->
+                
+            </div>
+        </div>
+        
+    </div>
+
+    <!-- Modals -->
+
+    <!-- Profile Edit Modal -->
+    <div id="profile-modal" class="hidden fixed inset-0 bg-black bg-opacity-70 z-50 flex items-center justify-center p-4 transition-opacity duration-300">
+        <div class="bg-white rounded-2xl p-6 w-full max-w-lg shadow-2xl transform scale-95 transition-transform duration-300">
+            <h3 class="text-2xl font-bold mb-6 text-gray-800">Edit Profile Details</h3>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+                <!-- Name -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Player Name</label>
+                    <input type="text" id="edit-profile-name" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500">
+                </div>
+                <!-- Age -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Age</label>
+                    <input type="number" id="edit-profile-age" min="1" max="120" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500">
+                </div>
+                <!-- Occupation -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Occupation</label>
+                    <input type="text" id="edit-profile-occupation" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500">
+                </div>
+                <!-- Gender -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Gender</label>
+                    <select id="edit-profile-gender" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500">
+                        <option value="Prefer not to say">Prefer not to say</option>
+                        <option value="Male">Male</option>
+                        <option value="Female">Female</option>
+                        <option value="Other">Other</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="mb-6">
+                <label class="block text-sm font-medium text-gray-700 mb-1">Profile Photo (PNG/JPG)</label>
+                <input type="file" id="edit-profile-photo" accept="image/*" class="w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100">
+            </div>
+
+            <div class="flex justify-end space-x-3">
+                <button onclick="document.getElementById('profile-modal').classList.add('hidden')" class="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 font-semibold transition">Cancel</button>
+                <button onclick="updateProfile()" class="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 font-semibold transition">Save Changes</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Edit Task Modal -->
+    <div id="edit-task-modal" class="hidden fixed inset-0 bg-black bg-opacity-70 z-50 flex items-center justify-center p-4 transition-opacity duration-300">
+        <div class="bg-white rounded-2xl p-6 w-full max-w-md shadow-2xl transform scale-95 transition-transform duration-300">
+            <h3 class="text-2xl font-bold mb-6 text-gray-800">Edit Quest</h3>
+            
+            <input type="hidden" id="edit-task-id">
+            
+            <div class="space-y-4 mb-6">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Quest Description</label>
+                    <input type="text" id="edit-task-text" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Quest Type</label>
+                    <select id="edit-task-type" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500">
+                        <!-- Options populated by JS -->
+                    </select>
+                </div>
+                <!-- Difficulty Selector in Modal -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Quest Difficulty</label>
+                    <select id="edit-task-difficulty" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500">
+                        <!-- Options populated by JS -->
+                    </select>
+                </div>
+            </div>
+
+            <div class="flex justify-end space-x-3">
+                <button onclick="document.getElementById('edit-task-modal').classList.add('hidden')" class="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 font-semibold transition">Cancel</button>
+                <button onclick="saveEditedTask()" class="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 font-semibold transition">Save Quest</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- NEW: Cannot Complete Confirmation Modal -->
+    <div id="cannot-complete-modal" class="hidden fixed inset-0 bg-black bg-opacity-70 z-50 flex items-center justify-center p-4 transition-opacity duration-300">
+        <div class="bg-white rounded-2xl p-6 w-full max-w-md shadow-2xl transform scale-95 transition-transform duration-300 text-center">
+            <h3 class="text-2xl font-bold mb-4 text-red-600">Quest Failure Warning!</h3>
+            
+            <div class="p-4 mb-4 rounded-lg border-2 border-red-200 bg-red-50">
+                <p class="text-lg font-semibold text-gray-700 mb-2">Are you sure you can't complete this quest?</p>
+                <p class="text-sm text-red-600 font-medium">Failing this quest will **deduct XP** from your rank!</p>
+            </div>
+
+            <div class="bg-blue-50 p-4 rounded-lg mb-6">
+                <p class="text-sm text-blue-600 font-semibold mb-2">Before you give up, remember:</p>
+                <p id="motivational-message" class="text-lg italic text-gray-800 font-medium"></p>
+            </div>
+
+            <div class="flex justify-center space-x-3">
+                <button onclick="cancelCannotComplete()" class="px-4 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 font-semibold transition">
+                    Go Back and Try Again!
+                </button>
+                <button onclick="confirmCannotComplete()" class="px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 font-semibold transition">
+                    Confirm Failure (-<span id="fail-xp-deduction">0</span> XP)
+                </button>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- Local Storage and Utility Scripts -->
+    <script>
+        // Global State Variables
+        let userId = 'local_user_id'; // Mock user ID for local storage keys
+        let userProfile = null;
+        let allTasks = []; // Holds all tasks (active and completed/failed)
+        let currentFilter = null; // null for 'All Types'
+        let currentView = 'quests'; 
+
+        // --- CONFIGURATION CONSTANTS ---
+        const DIFFICULTY_MAP = {
+            Easy: 50,
+            Medium: 100,
+            Hard: 250,
+            Epic: 500,
+        };
+        const XP_PER_TASK = 100; 
+
+        const LEVEL_THRESHOLDS = [
+          { level: 1, xp: 0 }, { level: 2, xp: 500 }, { level: 3, xp: 1200 }, { level: 4, xp: 2200 }, 
+          { level: 5, xp: 3500 }, { level: 6, xp: 5100 }, { level: 7, xp: 7000 }, { level: 8, xp: 9200 }, 
+          { level: 9, xp: 11700 }, { level: 10, xp: 14500 }
+        ];
+        const ACHIEVEMENTS_MAP = [
+          { name: "First Step", criteria: 1, type: 'task_count', icon: "👶", color: "text-gray-500", desc: "Complete 1 task" },
+          { name: "Getting Started", criteria: 5, type: 'task_count', icon: "🏃", color: "text-blue-500", desc: "Complete 5 tasks" },
+          { name: "Task Master", criteria: 10, type: 'task_count', icon: "🏆", color: "text-yellow-500", desc: "Complete 10 tasks" },
+          { name: "Seven Day Habit", criteria: 7, type: 'streak', icon: "📅", color: "text-orange-500", desc: "Maintain a 7-day streak" }, 
+          { name: "Habit Builder", criteria: 25, type: 'task_count', icon: "🛠️", color: "text-green-500", desc: "Complete 25 tasks" },
+          { name: "Monthly Discipline", criteria: 30, type: 'streak', icon: "🔥", color: "text-red-600", desc: "Maintain a 30-day streak" }, 
+          { name: "Legendary", criteria: 50, type: 'task_count', icon: "⭐", color: "text-red-500", desc: "Complete 50 tasks" },
+          { name: "The Collector", criteria: 75, type: 'task_count', icon: "💎", color: "text-indigo-500", desc: "Complete 75 tasks" },
+          { name: "Unstoppable", criteria: 100, type: 'task_count', icon: "🚀", color: "text-fuchsia-500", desc: "Complete 100 tasks" },
+        ];
+        const TASK_TYPES = ["Work", "Personal", "Fitness", "Learning"];
+        
+        const DEFAULT_PROFILE = {
+          name: "New Player",
+          totalXp: 0,
+          tasksCompleted: 0,
+          profilePhotoUrl: 'https://placehold.co/100x100/93C5FD/ffffff?text=U',
+          age: null, 
+          occupation: "",
+          gender: "Prefer not to say",
+          currentStreak: 0, 
+          lastTaskCompletionDate: '', 
+        };
+
+        // NEW: Motivational Messages
+        const MOTIVATIONAL_MESSAGES = [
+            "A journey of a thousand miles begins with a single step. Don't quit now!",
+            "Success is not final, failure is not fatal: it is the courage to continue that counts.",
+            "The only way to do great work is to love what you do. Take a deep breath.",
+            "Your dreams don't work unless you do. Give it another try!",
+            "Fall seven times, stand up eight. You've got this.",
+            "The best time to plant a tree was 20 years ago. The second best time is now.",
+            "It does not matter how slowly you go as long as you do not stop.",
+            "You miss 100% of the shots you don't take. Try one more time.",
+            "The successful warrior is the average man, with laser-like focus. Focus up!",
+            "Believe you can and you're halfway there.",
+            "Don't watch the clock; do what it does. Keep going.",
+            "It's hard to beat a person who never gives up. Be that person.",
+            "Today's actions are tomorrow's results. Choose wisely.",
+            "Strive for progress, not perfection. Just make a move.",
+            "Every accomplishment starts with the decision to try. Try again.",
+        ];
+
+        let currentTaskToFail = null; // Stores taskId for the task about to be failed
+        let currentTaskXpDeduction = 0; // Stores XP to deduct on failure
+
+        // --- LOCAL STORAGE FUNCTIONS (Replaces Firestore) ---
+
+        function saveState() {
+            try {
+                localStorage.setItem(`profile_${userId}`, JSON.stringify(userProfile));
+                localStorage.setItem(`tasks_${userId}`, JSON.stringify(allTasks));
+            } catch (error) {
+                console.error("Error saving state to localStorage:", error);
+            }
+        }
+
+        function loadState() {
+            try {
+                const profileData = localStorage.getItem(`profile_${userId}`);
+                const tasksData = localStorage.getItem(`tasks_${userId}`);
+                
+                userProfile = profileData ? JSON.parse(profileData) : DEFAULT_PROFILE;
+                allTasks = tasksData ? JSON.parse(tasksData) : [];
+                
+                // Ensure all tasks have a date for calculations if they were newly created locally
+                allTasks = allTasks.map(task => ({
+                    ...task,
+                    createdAt: task.createdAt || Date.now(),
+                    status: task.status || 'active'
+                }));
+
+            } catch (error) {
+                console.error("Error loading state from localStorage:", error);
+                // Fallback to defaults on load error
+                userProfile = DEFAULT_PROFILE;
+                allTasks = [];
+            }
+        }
+
+
+        // --- UTILITY FUNCTIONS ---
+
+        // Utility to update or delete local task state optimistically
+        function updateLocalTaskState(taskId, newProps = null) {
+            const index = allTasks.findIndex(t => t.id === taskId);
+            if (index === -1) return;
+
+            if (newProps === 'DELETE') {
+                allTasks.splice(index, 1);
+            } else if (newProps) {
+                allTasks[index] = { ...allTasks[index], ...newProps };
+            }
+            // Re-render immediately to show change and save
+            saveState(); 
+            renderTasks();
+            renderProductivity(); 
+        }
+
+        function getToday() {
+            const now = new Date();
+            // Format YYYY-MM-DD to ignore time zones but keep date consistency
+            return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+        }
+        
+        function isToday(timestamp) {
+            if (!timestamp) return false;
+            const date = new Date(timestamp);
+            const today = new Date();
+            return date.toDateString() === today.toDateString();
+        }
+
+        function isThisWeek(timestamp) {
+            if (!timestamp) return false;
+            const date = new Date(timestamp);
+            const today = new Date();
+            
+            // Get the start of the week (Sunday) for today's date
+            const startOfWeek = new Date(today);
+            startOfWeek.setDate(today.getDate() - today.getDay());
+            startOfWeek.setHours(0, 0, 0, 0);
+
+            // Get the end of the week (Saturday)
+            const endOfWeek = new Date(startOfWeek);
+            endOfWeek.setDate(startOfWeek.getDate() + 6);
+            endOfWeek.setHours(23, 59, 59, 999);
+
+            return date >= startOfWeek && date <= endOfWeek;
+        }
+
+        function isThisMonth(timestamp) {
+            if (!timestamp) return false;
+            const date = new Date(timestamp);
+            const today = new Date();
+            return date.getMonth() === today.getMonth() && date.getFullYear() === today.getFullYear();
+        }
+
+
+        function getDifficultyColor(difficulty) {
+            switch(difficulty) {
+                case 'Easy': return 'bg-green-100 text-green-700 border-green-300';
+                case 'Medium': return 'bg-yellow-100 text-yellow-700 border-yellow-300';
+                case 'Hard': return 'bg-red-100 text-red-700 border-red-300';
+                case 'Epic': return 'bg-purple-100 text-purple-700 border-purple-300';
+                default: return 'bg-gray-100 text-gray-700 border-gray-300';
+            }
+        }
+
+        const fileToBase64 = (file) => new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.readAsDataURL(file);
+            reader.onload = () => resolve(reader.result);
+            reader.onerror = error => reject(error);
+        });
+
+        function getLevelInfo(xp) {
+            let currentLevel = LEVEL_THRESHOLDS[0];
+            let nextLevel = null;
+
+            for (let i = 0; i < LEVEL_THRESHOLDS.length; i++) {
+                if (xp >= LEVEL_THRESHOLDS[i].xp) {
+                    currentLevel = LEVEL_THRESHOLDS[i];
+                    nextLevel = LEVEL_THRESHOLDS[i + 1] || null;
+                }
+            }
+
+            const xpForNextLevel = nextLevel ? nextLevel.xp - currentLevel.xp : 0;
+            const xpInCurrentLevel = xp - currentLevel.xp;
+            const progressPercent = nextLevel ? (xpInCurrentLevel / xpForNextLevel) * 100 : 100;
+
+            return {
+                currentLevel: currentLevel.level,
+                progressPercent: Math.min(100, progressPercent),
+                xpInCurrentLevel: xpInCurrentLevel,
+                xpForNextLevel: xpForNextLevel,
+                isMaxLevel: !nextLevel,
+            };
+        }
+        
+        // View switching logic
+        window.switchView = function(viewName) {
+            currentView = viewName;
+            
+            // Handle views
+            document.getElementById('quests-view').classList.add('hidden');
+            document.getElementById('profile-view').classList.add('hidden');
+            document.getElementById(`${viewName}-view`).classList.remove('hidden');
+
+            // Handle tabs
+            document.getElementById('tab-quests').classList.remove('tab-active');
+            document.getElementById('tab-profile').classList.remove('tab-active');
+            document.getElementById(`tab-${viewName}`).classList.add('tab-active');
+
+            // Re-render relevant content if switching to Profile
+            if (viewName === 'profile') {
+                renderProfileSummary(); 
+                // Display profile details on profile page 
+                const displayAge = document.getElementById('display-age');
+                const displayOccupation = document.getElementById('display-occupation');
+                const displayGender = document.getElementById('display-gender');
+
+                if (displayAge) displayAge.textContent = userProfile.age || 'N/A';
+                if (displayOccupation) displayOccupation.textContent = userProfile.occupation || 'N/A';
+                if (displayGender) displayGender.textContent = userProfile.gender || 'N/A';
+            } else if (viewName === 'quests') {
+                renderAchievements(); // Ensure achievements are visible
+                renderProductivity(); // Ensure productivity is visible
+            }
+        }
+
+        // --- RENDER FUNCTIONS ---
+        
+        function calculateProductivity() {
+            // Only consider tasks that have a creation date and are not completely deleted
+            const validTasks = allTasks.filter(t => t.createdAt);
+            
+            // Filter successfully completed tasks
+            const completedTasksWithDate = validTasks.filter(t => t.status === 'success' && t.completedAt);
+
+            // --- Calculation for Created (Total) ---
+            
+            const createdToday = validTasks.filter(t => isToday(t.createdAt)).length;
+            const completedToday = completedTasksWithDate.filter(t => isToday(t.completedAt)).length;
+
+            const createdThisWeek = validTasks.filter(t => isThisWeek(t.createdAt)).length;
+            const completedThisWeek = completedTasksWithDate.filter(t => isThisWeek(t.completedAt)).length;
+
+            const createdThisMonth = validTasks.filter(t => isThisMonth(t.createdAt)).length;
+            const completedThisMonth = completedTasksWithDate.filter(t => isThisMonth(t.completedAt)).length;
+            
+            return {
+                today: { completed: completedToday, total: createdToday },
+                week: { completed: completedThisWeek, total: createdThisWeek },
+                month: { completed: completedThisMonth, total: createdThisMonth },
+            };
+        }
+
+        function renderProductivity() {
+            const productivityContainer = document.getElementById('productivity-overview');
+            if (!productivityContainer) return;
+
+            const stats = calculateProductivity();
+
+            const renderCard = (title, data) => {
+                const percentage = data.total > 0 ? Math.round((data.completed / data.total) * 100) : 0;
+                const color = percentage >= 80 ? 'bg-green-500' : percentage >= 50 ? 'bg-yellow-500' : 'bg-red-500';
+                
+                return `
+                    <div class="bg-white p-4 rounded-xl shadow-md border border-gray-100">
+                        <p class="text-sm font-semibold text-gray-500 mb-1">${title}</p>
+                        <p class="text-2xl font-bold text-gray-900">${data.completed} / ${data.total}</p>
+                        <div class="w-full bg-gray-200 rounded-full h-2.5 mt-2">
+                            <div class="${color} h-2.5 rounded-full" style="width: ${percentage}%"></div>
+                        </div>
+                        <p class="text-xs text-gray-600 mt-1">${percentage}% Completion</p>
+                    </div>
+                `;
+            };
+
+            productivityContainer.innerHTML = `
+                <h3 class="text-xl font-semibold text-gray-700 mb-4">Productivity Overview</h3>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    ${renderCard('Today', stats.today)}
+                    ${renderCard('This Week', stats.week)}
+                    ${renderCard('This Month', stats.month)}
+                </div>
+            `;
+        }
+
+        function renderProfileSummary() {
+            if (!userProfile) return;
+
+            const summaryCard = document.getElementById('profile-card-summary');
+            
+            if (!summaryCard) {
+                console.warn("Required profile summary card element not found in the DOM.");
+                return;
+            }
+
+            const { currentLevel, progressPercent, xpInCurrentLevel, xpForNextLevel, isMaxLevel } = getLevelInfo(userProfile.totalXp);
+            
+            // Streak Display
+            const streakDisplay = userProfile.currentStreak > 0 
+                ? `<p class="text-lg font-bold text-blue-700 flex items-center mt-2 lg:mt-0">
+                    <span class="text-xl mr-1">🔥</span> Streak: ${userProfile.currentStreak} Days
+                   </p>`
+                : `<p class="text-sm text-gray-500 mt-2 lg:mt-0">No active streak.</p>`;
+
+            const profileHTML = `
+                <!-- Left Section: Photo and Basic Info -->
+                <div class="flex items-center space-x-4 flex-shrink-0 w-full lg:w-auto">
+                    <img src="${userProfile.profilePhotoUrl}" onerror="this.onerror=null;this.src='https://placehold.co/100x100/93C5FD/ffffff?text=U';" alt="Profile Photo" class="w-16 h-16 sm:w-20 sm:h-20 rounded-full object-cover border-4 border-blue-300">
+                    <div>
+                        <p class="text-xl sm:text-2xl font-bold text-gray-900">${userProfile.name}</p>
+                        <p class="text-xs text-gray-500 truncate" title="User ID: ${userId}">Local ID: ${userId}</p>
+                    </div>
+                </div>
+
+                <!-- Center Section: Level Progress (Responsive) -->
+                <div class="w-full lg:w-2/5 space-y-2 mt-4 lg:mt-0">
+                    <div class="flex justify-between items-center text-sm font-medium">
+                        <span class="text-blue-700 font-extrabold text-lg">Level ${currentLevel}</span>
+                        <span class="text-gray-500">${isMaxLevel ? 'MAX XP' : `${xpInCurrentLevel} / ${xpForNextLevel} XP`}</span>
+                    </div>
+                    <div class="w-full bg-gray-200 rounded-full h-3">
+                        <div class="bg-blue-500 h-3 rounded-full transition-all duration-500" style="width: ${progressPercent}%"></div>
+                    </div>
+                    <p class="text-sm text-gray-600 text-right">Quests Completed: ${userProfile.tasksCompleted}</p>
+                    ${streakDisplay}
+                </div>
+
+                <!-- Right Section: Edit Button -->
+                <div class="w-full lg:w-auto mt-4 lg:mt-0">
+                    <button onclick="showProfileModal()" class="w-full px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 font-bold transition text-sm shadow-sm">
+                        Edit Profile
+                    </button>
+                </div>
+            `;
+            
+            if (summaryCard) {
+                summaryCard.innerHTML = profileHTML;
+            }
+        }
+
+        function renderAchievements() {
+            if (!userProfile) return;
+            const list = document.getElementById('achievements-list');
+            
+            if (!list) return; 
+
+            list.innerHTML = '';
+            
+            if (ACHIEVEMENTS_MAP.length === 0) {
+                 list.innerHTML = '<p class="text-sm text-gray-400">No achievements defined.</p>';
+                 return;
+            }
+
+            ACHIEVEMENTS_MAP.forEach(ach => {
+                let achieved = false;
+                
+                if (ach.type === 'streak') {
+                    achieved = userProfile.currentStreak >= ach.criteria;
+                } else {
+                    achieved = userProfile.tasksCompleted >= ach.criteria;
+                }
+                
+                const card = document.createElement('div');
+                let classes = 'p-3 rounded-xl border transition duration-150 shadow-sm flex flex-col items-center text-center';
+                
+                if (achieved) {
+                    classes += ` bg-blue-100 text-blue-800 border-blue-300 hover:bg-blue-200`;
+                    card.title = `${ach.name} - Achieved!`;
+                } else {
+                    classes += ` bg-gray-50 text-gray-500 border-gray-200 opacity-60 hover:opacity-100`;
+                    card.title = `${ach.name} - Goal: ${ach.criteria} ${ach.type === 'streak' ? 'day streak' : 'tasks completed'}`;
+                }
+
+                card.className = classes;
+                card.innerHTML = `
+                    <span class="text-2xl mb-1">${ach.icon}</span> 
+                    <p class="font-bold text-sm leading-tight">${ach.name}</p>
+                    <p class="text-xs mt-1">${ach.desc}</p>
+                `;
+                list.appendChild(card);
+            });
+        }
+
+        function renderTasks() {
+            const list = document.getElementById('tasks-list');
+            
+            if (!list) return; 
+
+            list.innerHTML = '';
+            
+            // Sort to bring newly created tasks to the top for better UX, then filter for active
+            const sortedTasks = allTasks.sort((a, b) => b.createdAt - a.createdAt);
+            const activeTasks = sortedTasks.filter(t => t.status === 'active');
+
+            // Apply filter based on currentFilter state
+            const tasksToRender = currentFilter 
+                ? activeTasks.filter(task => task.type === currentFilter) 
+                : activeTasks;
+
+            const noTasksMessage = document.getElementById('no-tasks-message');
+            
+            if (tasksToRender.length === 0) {
+                if (noTasksMessage) {
+                    noTasksMessage.style.display = 'block';
+                    noTasksMessage.textContent = currentFilter ? `No active quests found for type: "${currentFilter}".` : 'You have no active quests! Time to add one.';
+                }
+                return;
+            } else {
+                if (noTasksMessage) {
+                    noTasksMessage.style.display = 'none';
+                }
+            }
+
+            tasksToRender.forEach(task => {
+                const typeColor = {
+                    Work: 'bg-blue-100 text-blue-800 border-blue-200',
+                    Personal: 'bg-green-100 text-green-800 border-green-200',
+                    Fitness: 'bg-red-100 text-red-800 border-red-200',
+                    Learning: 'bg-yellow-100 text-yellow-800 border-yellow-200',
+                }[task.type] || 'bg-gray-100 text-gray-800 border-gray-200';
+
+                // Get XP and difficulty color
+                const taskDifficulty = task.difficulty || 'Medium'; 
+                const xpReward = DIFFICULTY_MAP[taskDifficulty] || XP_PER_TASK; 
+                const difficultyColor = getDifficultyColor(taskDifficulty);
+
+
+                const taskElement = document.createElement('div');
+                taskElement.className = 'flex flex-col sm:flex-row items-start sm:items-center justify-between p-4 bg-gray-50 rounded-xl shadow-sm border border-gray-100 hover:shadow-lg transition duration-200 transform hover:scale-[1.005]';
+                taskElement.innerHTML = `
+                    <div class="flex-grow mb-3 sm:mb-0">
+                        <div class="flex items-center space-x-2 mb-1">
+                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold ${typeColor} border">${task.type}</span>
+                            <!-- Difficulty Tag -->
+                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold ${difficultyColor} border">${taskDifficulty}</span>
+                        </div>
+                        <p class="text-lg font-medium text-gray-900">${task.text}</p>
+                    </div>
+                    <div class="flex space-x-2 flex-shrink-0">
+                        <!-- Edit Button -->
+                        <button onclick="showEditTaskModal('${task.id}', '${task.text.replace(/'/g, "\\'")}', '${task.type}', '${taskDifficulty}')" title="Edit Task" class="p-3 rounded-full bg-blue-500/10 text-blue-600 hover:bg-blue-200 transition transform hover:scale-110 shadow-sm">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L15.232 5.232z" /></svg>
+                        </button>
+                        <!-- Complete Button (UPDATED XP) -->
+                        <button onclick="handleTaskAction('${task.id}', 'complete', '${taskDifficulty}')" title="Complete (+${xpReward} XP)" class="p-3 rounded-full bg-green-500 text-white hover:bg-green-600 transition transform hover:scale-110 shadow-md">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+                        </button>
+                        <!-- Cannot Complete Button (Opens Modal) -->
+                        <button onclick="handleTaskAction('${task.id}', 'cannot_complete', '${taskDifficulty}')" title="Cannot Complete (-${xpReward} XP)" class="p-3 rounded-full bg-yellow-500 text-white hover:bg-yellow-600 transition transform hover:scale-110 shadow-md">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+                        </button>
+                        <!-- Delete Button (Removed from all history) -->
+                        <button onclick="handleTaskAction('${task.id}', 'delete')" title="Delete Task (Removes from all stats)" class="p-3 rounded-full bg-red-500 text-white hover:bg-red-600 transition transform hover:scale-110 shadow-md">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+                        </button>
+                    </div>
+                `;
+                list.appendChild(taskElement);
+            });
+        }
+
+        function populateTaskTypes() {
+            const select = document.getElementById('task-type');
+            const editSelect = document.getElementById('edit-task-type');
+            const difficultySelect = document.getElementById('task-difficulty');
+            const editDifficultySelect = document.getElementById('edit-task-difficulty');
+
+            if (!select || !editSelect || !difficultySelect || !editDifficultySelect) {
+                console.warn("One or more task input elements not found. Skipping population.");
+                return;
+            }
+
+            select.innerHTML = '';
+            editSelect.innerHTML = '';
+            
+            // Populate Task Types
+            TASK_TYPES.forEach(type => {
+                const option = document.createElement('option');
+                option.value = type;
+                option.textContent = type;
+                select.appendChild(option.cloneNode(true));
+                editSelect.appendChild(option);
+            });
+
+            // Populate Difficulty Types
+            difficultySelect.innerHTML = '';
+            editDifficultySelect.innerHTML = '';
+            
+            Object.keys(DIFFICULTY_MAP).forEach(key => {
+                const option = document.createElement('option');
+                option.value = key;
+                option.textContent = `${key} (${DIFFICULTY_MAP[key]} XP)`;
+                difficultySelect.appendChild(option.cloneNode(true));
+                editDifficultySelect.appendChild(option);
+            });
+
+            // Set default Medium for new tasks
+            difficultySelect.value = 'Medium';
+
+            // Render filter buttons once types are known
+            renderFilterButtons();
+        }
+
+        function renderFilterButtons() {
+            const filterContainer = document.getElementById('filter-buttons');
+            
+            if (!filterContainer) return; 
+
+            // Clear existing buttons (except 'All Types')
+            Array.from(filterContainer.children).forEach(child => {
+                if (child.textContent !== 'All Types') {
+                    child.remove();
+                }
+            });
+
+            // Update 'All Types' button state
+            const allBtn = filterContainer.querySelector('.filter-btn');
+            if (!currentFilter) {
+                 allBtn.className = 'filter-btn px-3 py-1 text-sm rounded-full font-bold bg-blue-500 text-white shadow-md transition';
+            } else {
+                 allBtn.className = 'filter-btn px-3 py-1 text-sm rounded-full font-semibold bg-gray-200 text-gray-700 hover:bg-blue-100 transition';
+            }
+
+
+            // Add type buttons
+            TASK_TYPES.forEach(type => {
+                const button = document.createElement('button');
+                button.textContent = type;
+                button.onclick = () => filterTasks(type);
+                
+                let classes = 'filter-btn px-3 py-1 text-sm rounded-full font-semibold transition';
+
+                if (currentFilter === type) {
+                    classes += ' bg-blue-500 text-white shadow-md';
+                } else {
+                    classes += ' bg-gray-200 text-gray-700 hover:bg-blue-100';
+                }
+
+                button.className = classes;
+                filterContainer.appendChild(button);
+            });
+        }
+
+        // --- ACTION HANDLERS ---
+
+        window.filterTasks = function(type) {
+            currentFilter = type;
+            renderFilterButtons();
+            renderTasks();
+        }
+
+        window.showProfileModal = function() {
+            if (userProfile) {
+                // Populate all fields when opening the modal
+                document.getElementById('edit-profile-name').value = userProfile.name;
+                document.getElementById('edit-profile-age').value = userProfile.age || '';
+                document.getElementById('edit-profile-occupation').value = userProfile.occupation || '';
+                document.getElementById('edit-profile-gender').value = userProfile.gender || 'Prefer not to say';
+
+                // Note: photo file input cannot be programmatically set
+            }
+            document.getElementById('profile-modal').classList.remove('hidden');
+        }
+        
+        window.updateProfile = async function() {
+            const name = document.getElementById('edit-profile-name').value.trim();
+            const ageInput = document.getElementById('edit-profile-age').value;
+            const age = ageInput ? parseInt(ageInput) : null; 
+            const occupation = document.getElementById('edit-profile-occupation').value.trim();
+            const gender = document.getElementById('edit-profile-gender').value;
+            const photoFile = document.getElementById('edit-profile-photo').files[0];
+
+            const localProfileUpdate = {
+                name: name || userProfile.name,
+                age: age,
+                occupation: occupation || userProfile.occupation,
+                gender: gender || userProfile.gender,
+            };
+
+            let newPhotoUrl = userProfile.profilePhotoUrl;
+
+            try {
+                if (photoFile) {
+                    newPhotoUrl = await fileToBase64(photoFile);
+                }
+                localProfileUpdate.profilePhotoUrl = newPhotoUrl;
+                
+                // Update local state and save
+                userProfile = { ...userProfile, ...localProfileUpdate };
+                saveState();
+                
+                renderProfileSummary();
+                
+                // Update display details
+                const displayAge = document.getElementById('display-age');
+                const displayOccupation = document.getElementById('display-occupation');
+                const displayGender = document.getElementById('display-gender');
+
+                if (displayAge) displayAge.textContent = userProfile.age || 'N/A';
+                if (displayOccupation) displayOccupation.textContent = userProfile.occupation || 'N/A';
+                if (displayGender) displayGender.textContent = userProfile.gender || 'N/A';
+
+                document.getElementById('profile-modal').classList.add('hidden');
+            } catch (error) {
+                console.error("Error updating profile:", error);
+            }
+        }
+
+        window.showEditTaskModal = function(taskId, text, type, difficulty) {
+             document.getElementById('edit-task-id').value = taskId;
+             document.getElementById('edit-task-text').value = text;
+             document.getElementById('edit-task-type').value = type;
+             document.getElementById('edit-task-difficulty').value = difficulty || 'Medium'; 
+             document.getElementById('edit-task-modal').classList.remove('hidden');
+        }
+
+        window.saveEditedTask = function() {
+            const taskId = document.getElementById('edit-task-id').value;
+            const text = document.getElementById('edit-task-text').value.trim();
+            const type = document.getElementById('edit-task-type').value;
+            const difficulty = document.getElementById('edit-task-difficulty').value;
+
+            if (!taskId || text === "") {
+                console.warn("Task ID or text is missing.");
+                return;
+            }
+
+            // Update local state and re-render
+            updateLocalTaskState(taskId, { text: text, type: type, difficulty: difficulty });
+            document.getElementById('edit-task-modal').classList.add('hidden');
+        }
+
+        window.addTask = function() {
+            const textInput = document.getElementById('task-text');
+            const typeInput = document.getElementById('task-type');
+            const difficultyInput = document.getElementById('task-difficulty'); 
+            const text = textInput.value.trim();
+            const type = typeInput.value;
+            const difficulty = difficultyInput.value; 
+
+            if (text === "") {
+                console.warn("Task text cannot be empty.");
+                return;
+            }
+
+            // Create a unique ID (simulating Firestore ID generation)
+            const newTaskId = Date.now().toString(36) + Math.random().toString(36).substring(2, 5);
+
+            // Prepare new task object
+            const newTask = {
+                id: newTaskId,
+                text: text,
+                type: type,
+                difficulty: difficulty, 
+                createdAt: Date.now(),
+                status: 'active', // All new tasks are active
+            };
+            
+            // Add task locally and save
+            allTasks.unshift(newTask); 
+            saveState();
+            
+            // Clear input immediately and re-render
+            textInput.value = ""; 
+            renderTasks();
+            renderProductivity();
+        }
+
+        // Handles cancelling the failure process (Go Back button)
+        window.cancelCannotComplete = function() {
+            document.getElementById('cannot-complete-modal').classList.add('hidden');
+            // Reset stored task context 
+            currentTaskToFail = null;
+            currentTaskXpDeduction = 0;
+        }
+
+        // Shows the motivational modal for 'cannot_complete'
+        window.showCannotCompleteModal = function(taskDifficulty) {
+            const deduction = DIFFICULTY_MAP[taskDifficulty] || XP_PER_TASK;
+            
+            // Randomly select a motivational message
+            const message = MOTIVATIONAL_MESSAGES[Math.floor(Math.random() * MOTIVATIONAL_MESSAGES.length)];
+
+            document.getElementById('motivational-message').textContent = message;
+            document.getElementById('fail-xp-deduction').textContent = deduction;
+            document.getElementById('cannot-complete-modal').classList.remove('hidden');
+        }
+
+
+        // Handles the final confirmation of failure (XP deduction and status change)
+        window.confirmCannotComplete = function() {
+            if (!userProfile || !currentTaskToFail) return;
+
+            const taskId = currentTaskToFail;
+            const xpDeduction = currentTaskXpDeduction;
+            
+            // 1. Update Profile State
+            userProfile.totalXp = Math.max(0, userProfile.totalXp - xpDeduction);
+            
+            // 2. Mark task as failed
+            updateLocalTaskState(taskId, { status: 'failed', failedAt: Date.now() });
+
+            // 3. Save state, re-render and close modal
+            saveState();
+            renderProfileSummary();
+            renderAchievements();
+            document.getElementById('cannot-complete-modal').classList.add('hidden');
+            
+            currentTaskToFail = null;
+            currentTaskXpDeduction = 0;
+        }
+        
+        window.handleTaskAction = function(taskId, action, taskDifficulty = 'Medium') {
+            if (!userProfile) return;
+
+            const xpReward = DIFFICULTY_MAP[taskDifficulty] || XP_PER_TASK; 
+
+            if (action === 'delete') {
+                // Permanently delete task from history/stats
+                updateLocalTaskState(taskId, 'DELETE');
+                return;
+            }
+
+            if (action === 'cannot_complete') {
+                // Store task context and show modal
+                currentTaskToFail = taskId;
+                currentTaskXpDeduction = xpReward;
+                
+                showCannotCompleteModal(taskDifficulty); 
+                return;
+            }
+
+            // Handle 'complete' action 
+            if (action === 'complete') {
+                
+                // --- STREAK LOGIC ---
+                const today = getToday();
+                const yesterdayDate = new Date(Date.now() - 86400000); 
+                const yesterday = `${yesterdayDate.getFullYear()}-${String(yesterdayDate.getMonth() + 1).padStart(2, '0')}-${String(yesterdayDate.getDate()).padStart(2, '0')}`;
+                
+                let newStreak = userProfile.currentStreak || 0;
+                let lastCompletionDate = userProfile.lastTaskCompletionDate || '';
+                
+                if (lastCompletionDate !== today) {
+                    if (lastCompletionDate === yesterday) {
+                        newStreak += 1;
+                    } else {
+                        newStreak = 1;
+                    }
+                    userProfile.lastTaskCompletionDate = today;
+                } else {
+                    // Already completed a task today, streak is maintained
+                }
+
+                // --- XP & TASKS COMPLETED LOGIC ---
+                userProfile.totalXp += xpReward;
+                userProfile.tasksCompleted += 1;
+                userProfile.currentStreak = newStreak;
+                
+                 // Mark task as successful (it will be removed from active list by renderTasks)
+                updateLocalTaskState(taskId, { status: 'success', completedAt: Date.now() });
+
+                // Update local profile state and save
+                saveState();
+                renderProfileSummary();
+                renderAchievements();
+            }
+        }
+
+        // --- INITIALIZATION ---
+
+        function initializeApp() {
+            try {
+                console.log("Starting Local Storage Initialization...");
+                
+                // 1. Load data from local storage
+                loadState();
+                
+                // 2. Populate static options 
+                populateTaskTypes();
+                
+                // 3. Render initial views
+                renderProfileSummary();
+                renderAchievements();
+                renderProductivity();
+                renderTasks();
+
+                // 4. Hide loading indicator and show app container
+                document.getElementById('loading-indicator').style.display = 'none';
+                document.getElementById('app-container').style.display = 'block';
+                console.log("App initialized using local storage.");
+                
+            } catch (error) {
+                console.error("Application Initialization Failed:", error);
+                const loadingIndicator = document.getElementById('loading-indicator');
+                if (loadingIndicator) {
+                     loadingIndicator.innerHTML = `<div class="text-center p-6 bg-white rounded-lg shadow-xl"><p class="text-xl font-bold text-red-600 mb-2">Application Failed to Initialize</p><p class="text-sm text-gray-700">A critical error occurred. Please check the console.</p></div>`;
+                }
+            }
+        }
+
+        // Call initialization function when the script loads
+        window.onload = initializeApp;
+    </script>
+</body>
+</html>
